@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BollywoodPlus — Movies Info</title>
+  <meta name="description" content="BollywoodPlus - Movie Info & Reviews site" />
+  <style>
+    :root{--bg:#0f172a;--card:#f8fafc;--muted:#6b7280;--accent:#ef4444}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter, system-ui, Arial, sans-serif;background:linear-gradient(180deg,#071024 0%,#081427 100%);color:#0b1220}
+    header{background:var(--bg);color:white;padding:1.2rem 1rem}
+    .wrap{max-width:1100px;margin:0 auto;padding:1rem}
+    .brand{display:flex;align-items:center;gap:.75rem}
+    .brand h1{font-size:1.25rem;margin:0}
+    .top{display:flex;gap:1rem;align-items:center;justify-content:space-between}
+    .search{flex:1;display:flex;gap:.5rem;align-items:center;margin-left:1rem}
+    .search input{flex:1;padding:.6rem .8rem;border-radius:8px;border:0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-top:1rem}
+    .card{background:var(--card);border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(2,6,23,.18)}
+    .poster{width:100%;height:270px;object-fit:cover;display:block}
+    .meta{padding:.8rem}
+    .meta h3{margin:0 0 .25rem;font-size:1rem}
+    .meta p{margin:0;color:var(--muted);font-size:.9rem}
+    .btn{display:inline-block;margin-top:.6rem;padding:.45rem .6rem;border-radius:8px;border:0;background:var(--accent);color:white;text-decoration:none;font-size:.9rem}
+    footer{padding:2rem 1rem;color:white;text-align:center}
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,.6);display:none;align-items:center;justify-content:center}
+    .modal{background:white;width:min(900px,95%);border-radius:10px;overflow:hidden}
+    .modal header{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:#111;color:white}
+    .modal .content{padding:1rem}
+    .close{background:transparent;border:0;color:white;font-size:1.1rem}
+    @media (max-width:640px){.poster{height:220px}.meta h3{font-size:.95rem}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="top">
+        <div class="brand">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" rx="4" fill="#ef4444"/><path d="M7 9h10v6H7z" fill="white"/></svg>
+          <div>
+            <h1>BollywoodPlus</h1>
+            <div style="font-size:.8rem;color:#d1d5db">Movies • Reviews • Trailers</div>
+          </div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:.6rem;align-items:center">
+          <div class="search">
+            <input id="q" placeholder="Movie ya actor search karo..." aria-label="search" />
+            <button id="clearBtn" class="btn" style="background:#374151">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <div id="list" class="grid"></div>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <header>
+        <div id="m-title">Title</div>
+        <button id="close" class="close">✕</button>
+      </header>
+      <div class="content">
+        <div id="m-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      <div style="color:#9ca3af">© <span id="yr"></span> BollywoodPlus — Sample site for movie info (no streaming).</div>
+    </div>
+  </footer>
+
+<script>
+const movies = [
+  {id:1,title:'Pathaan',year:2023,cast:'Shah Rukh Khan, Deepika Padukone, John Abraham',poster:'https://via.placeholder.com/300x450?text=Pathaan',desc:'An action-packed Bollywood thriller starring Shah Rukh Khan, Deepika Padukone and John Abraham.',trailer:'https://www.youtube.com/watch?v=example_pathaan'},
+  {id:2,title:'Gadar 2',year:2023,cast:'Sunny Deol, Ameesha Patel',poster:'https://via.placeholder.com/300x450?text=Gadar+2',desc:'A high-emotion period drama with strong patriotic themes.',trailer:'https://www.youtube.com/watch?v=example_gadar2'},
+  {id:3,title:'Jawan',year:2023,cast:'Shah Rukh Khan, Nayanthara',poster:'https://via.placeholder.com/300x450?text=Jawan',desc:'A mass-entertainer with action and drama featuring Shah Rukh Khan.',trailer:'https://www.youtube.com/watch?v=example_jawan'},
+  {id:4,title:'Animal',year:2023,cast:'Ranbir Kapoor, Anil Kapoor, Rashmika Mandanna',poster:'https://via.placeholder.com/300x450?text=Animal',desc:'A gritty emotional drama with intense performances.',trailer:'https://www.youtube.com/watch?v=example_animal'},
+  {id:5,title:'KGF Chapter 2',year:2022,cast:'Yash, Sanjay Dutt, Raveena Tandon',poster:'https://via.placeholder.com/300x450?text=KGF+Chapter+2',desc:'A larger-than-life Kannada action saga that dominated box offices.',trailer:'https://www.youtube.com/watch?v=example_kgf2'}
+]
+
+const listEl = document.getElementById('list')
+const qEl = document.getElementById('q')
+const overlay = document.getElementById('overlay')
+const closeBtn = document.getElementById('close')
+const mTitle = document.getElementById('m-title')
+const mBody = document.getElementById('m-body')
+const clearBtn = document.getElementById('clearBtn')
+
+function render(items){
+  listEl.innerHTML = items.map(m=>`<div class="card">
+      <img loading="lazy" class="poster" src="${m.poster}" alt="${m.title} poster" />
+      <div class="meta">
+        <h3>${m.title} <span style="font-size:.8rem;color:var(--muted)">(${m.year})</span></h3>
+        <p>${m.cast}</p>
+        <a href="#" class="btn" data-id="${m.id}">Details</a>
+      </div>
+    </div>`).join('')
+
+  document.querySelectorAll('.btn[data-id]').forEach(b=>{
+    b.addEventListener('click',e=>{
+      e.preventDefault()
+      const id = Number(b.dataset.id)
+      openModal(id)
+    })
+  })
+}
+
+function openModal(id){
+  const m = movies.find(x=>x.id===id)
+  if(!m) return
+  mTitle.textContent = m.title + ' ('+m.year+')'
+  mBody.innerHTML = `
+    <p><strong>Cast:</strong> ${m.cast}</p>
+    <p>${m.desc}</p>
+    <div style="margin-top:.6rem">
+      <button id="openTrailer" class="btn">Watch Trailer</button>
+    </div>
+  `
+  overlay.style.display = 'flex'
+  document.getElementById('openTrailer').addEventListener('click', ()=>{
+    if(m.trailer) window.open(m.trailer,'_blank')
+  })
+}
+
+function closeModal(){overlay.style.display='none'}
+
+qEl.addEventListener('input', ()=>{
+  const q = qEl.value.trim().toLowerCase()
+  if(!q) return render(movies)
+  const filtered = movies.filter(m=> (m.title+ ' ' + m.cast + ' ' + (m.desc||'')).toLowerCase().includes(q))
+  render(filtered)
+})
+
+clearBtn.addEventListener('click', ()=>{qEl.value='';render(movies)})
+closeBtn.addEventListener('click', closeModal)
+overlay.addEventListener('click', e=>{ if(e.target===overlay) closeModal() })
+
+render(movies)
+document.getElementById('yr').textContent = new Date().getFullYear()
+</script>
+</body>
+</html>
